@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
 Changes after the first weeks of real use on PROD.
 
 ### Added
@@ -28,6 +30,7 @@ Changes after the first weeks of real use on PROD.
 - Migrations `core.0004_brand` and `workshops.0003_session_end_date` run on start-up. The second
   line of the menu-bar name is filled with the current short organisation name, so the header
   looks the same until the administrator changes it.
+- `scripts/update.sh 1.1.0` on the server; no configuration changes.
 
 ## [1.0.1] - 2026-11-25
 
