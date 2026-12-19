@@ -18,7 +18,7 @@ from django.utils.safestring import mark_safe
 
 from workshop_manager.applications.tokens import unsubscribe_path, withdraw_path
 from workshop_manager.core.models import SiteSettings, absolute_url
-from workshop_manager.workshops.templatetags.workshop_tags import long_date
+from workshop_manager.workshops.templatetags.workshop_tags import session_dates, session_hours
 
 PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 
@@ -73,8 +73,7 @@ def site_context(site: SiteSettings) -> dict[str, str]:
 
 def sessions_text(workshop: Any) -> str:
     lines = [
-        f"{long_date(s.date)}, {s.start_time:%H:%M}–{s.end_time:%H:%M}"
-        + (f" ({s.note})" if s.note else "")
+        f"{session_dates(s)}, {session_hours(s)}" + (f" ({s.note})" if s.note else "")
         for s in workshop.ordered_sessions()
     ]
     return "\n".join(lines) or "terminy zostaną podane później"

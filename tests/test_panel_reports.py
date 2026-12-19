@@ -223,3 +223,20 @@ def test_materials_summary_and_filter(admin_client, workshop):
 def test_report_pages_open(admin_client, workshop):
     for name in ("report_index", "contacts", "broadcast_list", "broadcast_add"):
         assert admin_client.get(reverse(f"panel:{name}", args=[workshop.pk])).status_code == 200
+
+
+def test_attendance_list_has_a_column_per_day_of_a_multi_day_session(admin_client, db):
+    weekend = WorkshopFactory(title="Weekend z ikoną")
+    SessionFactory(
+        workshop=weekend,
+        date=date(2027, 1, 30),
+        end_date=date(2027, 1, 31),
+        start_time=time(9),
+        end_time=time(17),
+    )
+    ApplicationFactory(
+        level=LevelFactory(workshop=weekend, name="Początkujący"), status=Status.ACCEPTED
+    )
+    page = admin_client.get(reverse("panel:attendance", args=[weekend.pk])).content.decode()
+    assert "30.01" in page
+    assert "31.01" in page

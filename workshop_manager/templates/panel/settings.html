@@ -18,13 +18,13 @@
   {% csrf_token %}
   {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
   {% for title, intro, fields in form.sections %}
-    <section class="card card-body shadow-sm mb-4" {% if forloop.counter == 4 %}id="poczta"{% endif %} aria-labelledby="section-{{ forloop.counter }}">
-      <h2 class="h4" id="section-{{ forloop.counter }}">{{ title }} {% if forloop.counter == 3 %}{% help_link "rodo" "zgody" "Zgody i ich wersje" %}{% elif forloop.counter == 4 %}{% help_link "poczta" "serwer" "Serwer poczty" %}{% else %}{% help_link "ustawienia" %}{% endif %}</h2>
+    <section class="card card-body shadow-sm mb-4" {% if forloop.counter == 5 %}id="poczta"{% endif %} aria-labelledby="section-{{ forloop.counter }}">
+      <h2 class="h4" id="section-{{ forloop.counter }}">{{ title }} {% if forloop.counter == 4 %}{% help_link "rodo" "zgody" "Zgody i ich wersje" %}{% elif forloop.counter == 5 %}{% help_link "poczta" "serwer" "Serwer poczty" %}{% elif forloop.counter == 2 %}{% help_link "ustawienia" "pasek-menu" "Logo i nazwa w pasku menu" %}{% else %}{% help_link "ustawienia" %}{% endif %}</h2>
       {% if intro %}<p class="small text-body-secondary">{{ intro }}</p>{% endif %}
       {% if forloop.counter == 1 and site_settings.logo %}
         <p class="mb-2"><img src="{{ site_settings.logo.url }}" alt="Aktualne logo" class="settings-logo-preview"></p>
       {% endif %}
-      {% if forloop.counter == 3 %}
+      {% if forloop.counter == 4 %}
         <p class="small">Aktualna wersja klauzuli: <strong>{{ site_settings.privacy_version }}</strong></p>
       {% endif %}
       {% for field in fields %}{{ field.as_field_group }}{% endfor %}

@@ -122,14 +122,28 @@ class WorkshopForm(BootstrapFormMixin, forms.ModelForm):
 class SessionForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Session
-        fields = ["date", "start_time", "end_time", "note"]
-        widgets = {"date": DateInput(), "start_time": TimeInput(), "end_time": TimeInput()}
+        fields = ["date", "end_date", "start_time", "end_time", "note"]
+        widgets = {
+            "date": DateInput(),
+            "end_date": DateInput(),
+            "start_time": TimeInput(),
+            "end_time": TimeInput(),
+        }
+        # The section's hint explains "Do dnia" once; a note under every row misaligns them.
+        help_texts = {"end_date": ""}
 
     def clean(self) -> dict[str, Any]:
         data = super().clean() or {}
         start, end = data.get("start_time"), data.get("end_time")
         if start and end and end <= start:
             self.add_error("end_time", "Koniec spotkania musi być po jego rozpoczęciu.")
+        first, last = data.get("date"), data.get("end_date")
+        if first and last:
+            if last < first:
+                self.add_error("end_date", "Ostatni dzień nie może być przed pierwszym.")
+            elif last == first:
+                # The same day twice is just a one-day session.
+                data["end_date"] = None
         return data
 
 
@@ -258,6 +272,11 @@ class SiteSettingsForm(BootstrapFormMixin, forms.ModelForm):
             ["org_name", "org_short_name", "org_address", "contact_email", "contact_phone", "logo"],
         ),
         (
+            "Logo i nazwa w pasku menu",
+            "Co widać w lewym górnym rogu każdej strony i dokąd prowadzi kliknięcie.",
+            ["brand_title", "brand_subtitle", "brand_url"],
+        ),
+        (
             "Konto bankowe",
             "Do wpisania w e-mailach polem {konto_bankowe}.",
             ["bank_account_holder", "bank_account_number"],
@@ -300,6 +319,9 @@ class SiteSettingsForm(BootstrapFormMixin, forms.ModelForm):
             "contact_email",
             "contact_phone",
             "logo",
+            "brand_title",
+            "brand_subtitle",
+            "brand_url",
             "bank_account_holder",
             "bank_account_number",
             "privacy_policy_url",

@@ -42,7 +42,7 @@
         <h2 id="h-dates" class="h4">Terminy spotkań</h2>
         <ul class="list-unstyled session-list">
           {% for session in workshop.ordered_sessions %}
-            <li class="py-2 border-bottom"><strong>{{ session.date|long_date }}</strong>, {{ session.start_time|time:"H:i" }}–{{ session.end_time|time:"H:i" }}{% if session.note %} <span class="text-body-secondary">({{ session.note }})</span>{% endif %}</li>
+            <li class="py-2 border-bottom"><strong>{{ session|session_dates }}</strong>, {{ session|session_hours }}{% if session.note %} <span class="text-body-secondary">({{ session.note }})</span>{% endif %}</li>
           {% empty %}
             <li>Terminy zostaną podane wkrótce.</li>
           {% endfor %}

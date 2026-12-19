@@ -3,6 +3,7 @@
 from datetime import date, time
 
 import pytest
+import time_machine
 from django.core.management import call_command
 from django.urls import reverse
 
@@ -141,6 +142,40 @@ def test_edit_saves_workshop_sessions_and_levels(admin_client):
 
 
 @pytest.mark.django_db
+def test_edit_saves_a_multi_day_session(admin_client):
+    workshop = full_workshop()
+    data = edit_payload(
+        workshop, **{"sessions-0-date": "2027-01-30", "sessions-0-end_date": "2027-01-31"}
+    )
+    response = admin_client.post(reverse("panel:workshop_edit", args=[workshop.pk]), data)
+    assert response.status_code == 302
+    session = workshop.sessions.get()
+    assert session.end_date == date(2027, 1, 31)
+    assert session.days() == [date(2027, 1, 30), date(2027, 1, 31)]
+
+
+@pytest.mark.django_db
+def test_edit_rejects_a_last_day_before_the_first(admin_client):
+    workshop = full_workshop()
+    data = edit_payload(
+        workshop, **{"sessions-0-date": "2027-01-30", "sessions-0-end_date": "2027-01-29"}
+    )
+    response = admin_client.post(reverse("panel:workshop_edit", args=[workshop.pk]), data)
+    assert response.status_code == 200
+    assert "Ostatni dzień nie może być przed pierwszym." in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_edit_treats_the_same_last_day_as_a_one_day_session(admin_client):
+    workshop = full_workshop()
+    data = edit_payload(
+        workshop, **{"sessions-0-date": "2027-01-30", "sessions-0-end_date": "2027-01-30"}
+    )
+    admin_client.post(reverse("panel:workshop_edit", args=[workshop.pk]), data)
+    assert workshop.sessions.get().end_date is None
+
+
+@pytest.mark.django_db
 def test_edit_rejects_a_session_ending_before_it_starts(admin_client):
     workshop = full_workshop()
     data = edit_payload(workshop, **{"sessions-0-end_time": "09:00"})
@@ -182,6 +217,7 @@ def test_extra_row_raises_total_forms_out_of_band(admin_client):
 
 
 @pytest.mark.django_db
+@time_machine.travel("2026-10-25 12:00 +01:00", tick=False)  # before the factory's 28.11.2026
 def test_publish_now_and_back_to_draft(admin_client):
     workshop = full_workshop()
     url = reverse("panel:workshop_action", args=[workshop.pk, "publish_now"])

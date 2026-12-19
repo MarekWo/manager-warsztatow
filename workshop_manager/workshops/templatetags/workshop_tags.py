@@ -2,6 +2,7 @@
 
 import re
 from datetime import date
+from typing import Any
 
 from django import template
 from django.template.defaultfilters import date as date_filter
@@ -54,7 +55,7 @@ def date_range(workshop: Workshop) -> str:
     sessions = workshop.ordered_sessions()
     if not sessions:
         return "terminy do ustalenia"
-    first, last = sessions[0].date, sessions[-1].date
+    first, last = sessions[0].date, max(s.last_date for s in sessions)
     if first == last:
         span = f"{first:%d.%m.%Y}"
     elif first.year == last.year:
@@ -137,3 +138,32 @@ def long_date(value: date) -> str:
     """Like "sobota, 28 listopada 2026": Django capitalises Polish day names, we do not."""
     text = date_filter(value, "l, j E Y")
     return text[:1].lower() + text[1:]
+
+
+def _weekday(value: date) -> str:
+    return date_filter(value, "l").lower()
+
+
+@register.filter
+def session_dates(session: Any) -> str:
+    """The days of one session: "sobota, 30 stycznia 2027" or, for a multi-day one,
+    "sobota–niedziela, 30–31 stycznia 2027" / "piątek–niedziela, 30 stycznia – 1 lutego 2027".
+    """
+    first, last = session.date, session.last_date
+    if first == last:
+        return long_date(first)
+    weekdays = f"{_weekday(first)}–{_weekday(last)}"
+    if (first.year, first.month) == (last.year, last.month):
+        days = f"{first.day}–{date_filter(last, 'j E Y')}"
+    elif first.year == last.year:
+        days = f"{date_filter(first, 'j E')} – {date_filter(last, 'j E Y')}"
+    else:
+        days = f"{date_filter(first, 'j E Y')} – {date_filter(last, 'j E Y')}"
+    return f"{weekdays}, {days}"
+
+
+@register.filter
+def session_hours(session: Any) -> str:
+    """ "10:00–16:00", with "każdego dnia" when the session runs over several days."""
+    hours = f"{session.start_time:%H:%M}–{session.end_time:%H:%M}"
+    return f"{hours} każdego dnia" if session.end_date else hours

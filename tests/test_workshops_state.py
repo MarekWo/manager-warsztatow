@@ -59,6 +59,22 @@ def test_finished_after_the_last_session_and_off_the_home_page():
 
 
 @pytest.mark.django_db
+def test_a_multi_day_session_runs_until_its_last_day():
+    workshop = WorkshopFactory(publish_at=local(2026, 10, 1, 9, 0))
+    SessionFactory(
+        workshop=workshop,
+        date=date(2027, 1, 30),
+        end_date=date(2027, 1, 31),
+        start_time=time(9),
+        end_time=time(17),
+    )
+    assert workshop.state(local(2027, 1, 30, 18, 0)) == "published"
+    assert workshop.state(local(2027, 1, 31, 17, 1)) == "finished"
+    assert Workshop.objects.public(local(2027, 1, 31, 12, 0)).count() == 1
+    assert not Workshop.objects.public(local(2027, 2, 1, 0, 1)).exists()
+
+
+@pytest.mark.django_db
 def test_archive_hides_everywhere():
     workshop = workshop_with_sessions(publish_at=local(2026, 10, 1, 9, 0), is_archived=True)
     assert workshop.state(local(2026, 11, 1)) == "archived"

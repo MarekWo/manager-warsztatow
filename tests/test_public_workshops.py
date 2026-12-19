@@ -42,6 +42,44 @@ def test_home_lists_published_workshops_only(client):
 
 
 @pytest.mark.django_db
+def test_home_lists_the_newest_announcement_first(client):
+    older = WorkshopFactory(
+        title="Ogłoszona wcześniej", publish_at=datetime(2026, 9, 1, tzinfo=WARSAW)
+    )
+    SessionFactory(workshop=older, date=date(2026, 11, 7))
+    newer = WorkshopFactory(
+        title="Ogłoszona później", publish_at=datetime(2026, 10, 1, tzinfo=WARSAW)
+    )
+    SessionFactory(workshop=newer, date=date(2027, 1, 30))
+    content = client.get(reverse("public:home")).content.decode()
+    assert content.index("Ogłoszona później") < content.index("Ogłoszona wcześniej")
+
+
+@pytest.mark.django_db
+def test_a_multi_day_session_is_one_line_with_its_days(client):
+    workshop = WorkshopFactory(publish_at=datetime(2026, 10, 20, 9, tzinfo=WARSAW))
+    SessionFactory(
+        workshop=workshop,
+        date=date(2027, 1, 30),
+        end_date=date(2027, 1, 31),
+        start_time=time(9),
+        end_time=time(17),
+    )
+    SessionFactory(
+        workshop=workshop,
+        date=date(2027, 2, 27),
+        end_date=date(2027, 3, 1),
+        start_time=time(9),
+        end_time=time(17),
+    )
+    assert "30.01–01.03.2027 · 2 spotkania" in client.get(reverse("public:home")).content.decode()
+    content = client.get(workshop.get_absolute_url()).content.decode()
+    assert "sobota–niedziela, 30–31 stycznia 2027" in content
+    assert "sobota–poniedziałek, 27 lutego – 1 marca 2027" in content
+    assert "09:00–17:00 każdego dnia" in content
+
+
+@pytest.mark.django_db
 def test_workshop_page_shows_dates_levels_and_sections(client):
     workshop = published(notes="Wpłaty po 1 stycznia.", program="Dzień 1: rysunek")
     content = client.get(workshop.get_absolute_url()).content.decode()

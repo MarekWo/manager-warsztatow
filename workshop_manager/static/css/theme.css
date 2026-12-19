@@ -514,3 +514,8 @@ main {
     max-height: 22rem;
   }
 }
+
+/* Lets a flex item shrink below its content width, so long titles wrap. */
+.min-w-0 {
+  min-width: 0;
+}

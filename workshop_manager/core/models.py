@@ -52,6 +52,26 @@ class SiteSettings(models.Model):
         help_text="Plik PNG lub JPG, najlepiej poziomy, do ok. 400 px szerokości.",
     )
 
+    # --- Logo and name in the menu bar ---
+    brand_title = models.CharField(
+        "nazwa – pierwsza linia",
+        max_length=60,
+        default="Warsztaty",
+        help_text="Większymi literami obok logo.",
+    )
+    brand_subtitle = models.CharField(
+        "nazwa – druga linia",
+        max_length=100,
+        blank=True,
+        help_text="Mniejszymi literami pod pierwszą linią. Puste = bez drugiej linii.",
+    )
+    brand_url = models.URLField(
+        "logo i nazwa prowadzą do",
+        blank=True,
+        help_text="Adres strony otwieranej po kliknięciu, np. https://ecclesia.jezuici.pl. "
+        "Puste = lista aktualnych warsztatów.",
+    )
+
     # --- Bank account ---
     bank_account_holder = models.CharField("odbiorca przelewu", max_length=200, blank=True)
     bank_account_number = models.CharField(

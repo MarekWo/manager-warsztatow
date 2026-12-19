@@ -78,6 +78,7 @@ def duplicate_workshop(
         Session(
             workshop=copy,
             date=session.date + shift,
+            end_date=session.end_date + shift if session.end_date else None,
             start_time=session.start_time,
             end_time=session.end_time,
             note=session.note,

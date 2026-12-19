@@ -10,7 +10,7 @@
 
     <dl class="summary">
       <dt>Terminy</dt>
-      <dd>{% for session in application.workshop.ordered_sessions %}{{ session.date|long_date }}, {{ session.start_time|time:"H:i" }}–{{ session.end_time|time:"H:i" }}<br>{% empty %}podamy później{% endfor %}</dd>
+      <dd>{% for session in application.workshop.ordered_sessions %}{{ session|session_dates }}, {{ session|session_hours }}<br>{% empty %}podamy później{% endfor %}</dd>
       {% if application.workshop.location %}<dt>Miejsce</dt><dd>{{ application.workshop.location.name }}, {{ application.workshop.location.address }}</dd>{% endif %}
       <dt>Poziom</dt><dd>{{ application.level.name }}{% if application.level.price_display %} — {{ application.level.price_display }}{% endif %}</dd>
       <dt>Wysłano</dt><dd>{{ application.submitted_at|date:"j E Y, H:i" }}</dd>

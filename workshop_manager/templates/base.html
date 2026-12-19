@@ -29,10 +29,10 @@
   <header class="site-header">
     <nav class="navbar navbar-expand-md py-2" aria-label="Menu główne">
       <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'public:home' %}">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{% if site_settings.brand_url %}{{ site_settings.brand_url }}{% else %}{% url 'public:home' %}{% endif %}">
         {% if site_settings.logo %}<img src="{{ site_settings.logo.url }}" alt="" class="site-logo">{% endif %}
-        <span>Warsztaty
-        <small>{{ site_settings.org_short_name }}</small></span>
+        <span>{{ site_settings.brand_title|default:"Warsztaty" }}
+        {% if site_settings.brand_subtitle %}<small>{{ site_settings.brand_subtitle }}</small>{% endif %}</span>
       </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav"
               aria-controls="main-nav" aria-expanded="false" aria-label="Pokaż menu">

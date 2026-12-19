@@ -37,6 +37,7 @@ def settings_payload(**overrides) -> dict:
     data = {
         "org_name": site.org_name,
         "org_short_name": site.org_short_name,
+        "brand_title": site.brand_title,
         "contact_email": "organizator@example.com",
         "privacy_policy_url": site.privacy_policy_url,
         "privacy_text": site.privacy_text,
@@ -96,6 +97,32 @@ def test_own_smtp_needs_a_host(admin_client):
     response = admin_client.post(reverse("panel:settings"), settings_payload(smtp_enabled="on"))
     assert response.status_code == 200
     assert "Podaj adres serwera SMTP" in response.content.decode()
+
+
+def test_menu_bar_name_and_link_come_from_settings(admin_client):
+    home = reverse("public:home")
+    page = admin_client.get(home).content.decode()
+    assert f'class="navbar-brand d-flex align-items-center gap-2" href="{home}"' in page
+    admin_client.post(
+        reverse("panel:settings"),
+        settings_payload(
+            brand_title="Zapisy",
+            brand_subtitle="ChSTSS Ecclesia",
+            brand_url="https://ecclesia.example.com/",
+        ),
+    )
+    page = admin_client.get(home).content.decode()
+    assert 'gap-2" href="https://ecclesia.example.com/"' in page
+    assert "<span>Zapisy" in page
+    assert "<small>ChSTSS Ecclesia</small>" in page
+
+
+def test_menu_bar_without_a_second_line(admin_client):
+    admin_client.post(reverse("panel:settings"), settings_payload(brand_subtitle=""))
+    page = admin_client.get(reverse("public:home")).content.decode()
+    brand = page.split("navbar-brand")[1].split("</a>")[0]
+    assert "<span>Warsztaty" in brand
+    assert "<small>" not in brand
 
 
 def test_logo_upload_shows_in_the_header(admin_client):

@@ -7,6 +7,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+Changes after the first weeks of real use on PROD.
+
+### Added
+
+- A session can run over several days in a row (a weekend, a summer week) as one row: "Do dnia"
+  is its last day, with the same hours every day. The workshop page, e-mails and "Moje warsztaty"
+  show it as one line ("sobota–niedziela, 30–31 stycznia 2027, 09:00–17:00 każdego dnia"); the
+  attendance list still has a column per day. Existing one-day rows are unchanged.
+- Settings → "Logo i nazwa w pasku menu": the two lines of the name beside the logo and the
+  address the logo opens (e.g. the association's home page). Empty address = the workshop list.
+
+### Changed
+
+- The home page lists the most recently published workshop first (it was by first session date).
+- The buttons on a workshop card in the panel stay in one row however long the title is.
+
+### Upgrading
+
+- Migrations `core.0004_brand` and `workshops.0003_session_end_date` run on start-up. The second
+  line of the menu-bar name is filled with the current short organisation name, so the header
+  looks the same until the administrator changes it.
+
 ## [1.0.1] - 2026-11-25
 
 Changes after setting up the first real workshop on PROD.

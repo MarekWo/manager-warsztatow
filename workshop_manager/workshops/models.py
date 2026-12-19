@@ -5,12 +5,13 @@ request (`Workshop.state()`), so a workshop scheduled for 9:00 is public at 9:00
 background job (PLAN D6).
 """
 
-from datetime import date, datetime, time
-from typing import Any
+from datetime import date, datetime, time, timedelta
+from typing import Any, NamedTuple
 
 from django.conf import settings
 from django.db import models
 from django.db.models import Max, Min, Q
+from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
 
@@ -80,17 +81,24 @@ class FieldMode(models.TextChoices):
 class WorkshopQuerySet(models.QuerySet["Workshop"]):
     # `Any`: django-stubs cannot follow annotations such as `first_date` into later lookups.
     def with_dates(self) -> Any:
-        return self.annotate(first_date=Min("sessions__date"), last_date=Max("sessions__date"))
+        return self.annotate(
+            first_date=Min("sessions__date"),
+            last_date=Max(Coalesce("sessions__end_date", "sessions__date")),
+        )
 
     def public(self, now: datetime | None = None) -> "WorkshopQuerySet":
-        """What the home page lists: published, not archived, not over yet."""
+        """What the home page lists: published, not archived, not over yet.
+
+        Newest announcements first, so a workshop published today is at the top (on a phone,
+        the first card), not under the ones people have already seen.
+        """
         now = now or timezone.now()
         today = timezone.localdate(now)
         return (
             self.filter(publish_at__lte=now, is_archived=False)
             .with_dates()
             .filter(last_date__gte=today)
-            .order_by("first_date", "title")
+            .order_by("-publish_at", "-created_at")
         )
 
     def in_tab(self, tab: str, now: datetime | None = None) -> "WorkshopQuerySet":
@@ -251,7 +259,15 @@ class Workshop(models.Model):
 
     def last_session_date(self) -> date | None:
         sessions = self.ordered_sessions()
-        return sessions[-1].date if sessions else None
+        return max(s.last_date for s in sessions) if sessions else None
+
+    def session_days(self) -> list["SessionDay"]:
+        """Every day of every session, a multi-day one spread out (attendance columns)."""
+        return [
+            SessionDay(day, s.start_time, s.end_time)
+            for s in self.ordered_sessions()
+            for day in s.days()
+        ]
 
     def starts_at(self) -> datetime | None:
         sessions = self.ordered_sessions()
@@ -328,13 +344,34 @@ STATE_LABELS = {
 }
 
 
+#: `Session.date` shadows the type inside the class body.
+Day = date
+
+
+class SessionDay(NamedTuple):
+    date: date
+    start_time: time
+    end_time: time
+
+
 class Session(models.Model):
-    """One meeting of a workshop: dates and hours are always shown (client's answer B4)."""
+    """One meeting of a workshop: dates and hours are always shown (client's answer B4).
+
+    A meeting may run over several days in a row (a weekend, a summer week) with the same hours
+    each day: then `end_date` is its last day. Entering such a block as one row was the
+    client's request after the first real workshops: a row per day was tedious and long.
+    """
 
     workshop = models.ForeignKey(
         Workshop, verbose_name="warsztat", on_delete=models.CASCADE, related_name="sessions"
     )
     date = models.DateField("data")
+    end_date = models.DateField(
+        "do dnia",
+        null=True,
+        blank=True,
+        help_text="Tylko gdy spotkanie trwa kilka dni z rzędu.",
+    )
     start_time = models.TimeField("od godziny")
     end_time = models.TimeField("do godziny")
     note = models.CharField("uwaga", max_length=150, blank=True)
@@ -347,20 +384,31 @@ class Session(models.Model):
             models.CheckConstraint(
                 condition=Q(end_time__gt=models.F("start_time")),
                 name="session_ends_after_it_starts",
-            )
+            ),
+            models.CheckConstraint(
+                condition=Q(end_date__isnull=True) | Q(end_date__gt=models.F("date")),
+                name="session_end_date_after_date",
+            ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.date:%d.%m.%Y} {self.start_time:%H:%M}–{self.end_time:%H:%M}"
+        days = f"{self.date:%d.%m.%Y}"
+        if self.end_date:
+            days += f"–{self.end_date:%d.%m.%Y}"
+        return f"{days} {self.start_time:%H:%M}–{self.end_time:%H:%M}"
 
-    def _aware(self, moment: time) -> datetime:
-        return timezone.make_aware(datetime.combine(self.date, moment))
+    @property
+    def last_date(self) -> Day:
+        return self.end_date or self.date
+
+    def days(self) -> list[Day]:
+        return [self.date + timedelta(n) for n in range((self.last_date - self.date).days + 1)]
 
     def starts_at(self) -> datetime:
-        return self._aware(self.start_time)
+        return timezone.make_aware(datetime.combine(self.date, self.start_time))
 
     def ends_at(self) -> datetime:
-        return self._aware(self.end_time)
+        return timezone.make_aware(datetime.combine(self.last_date, self.end_time))
 
 
 class Level(models.Model):

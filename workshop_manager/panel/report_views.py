@@ -270,7 +270,8 @@ def attendance(request: HttpRequest, pk: int) -> HttpResponse:
     workshop = _workshop(pk)
     context = {
         "groups": reports.by_level(workshop, [Status.ACCEPTED]),
-        "sessions": workshop.ordered_sessions(),
+        # A column per day: a weekend session is signed for on both days.
+        "sessions": workshop.session_days(),
     }
     return _printout(request, workshop, "print/attendance.html", "lista-obecnosci", context)
 
